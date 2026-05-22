@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конструктор Резюме & Чат-бот</title>
+    <style>
+         { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f6f9; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { display: flex; width: 1000px; max-width: 100%; gap: 20px; }
+        .panel { flex: 1; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; flex-direction: column; height: 600px; }
+        h2 { margin-top: 0; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        
+        .chat-box { flex: 1; overflow-y: auto; border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #fafafa; margin-bottom: 15px; }
+        .message { margin-bottom: 10px; padding: 8px 12px; border-radius: 6px; max-width: 80%; word-wrap: break-word; }
+        .user-msg { background: #007bff; color: white; align-self: flex-end; margin-left: auto; }
+        .bot-msg { background: #e9ecef; color: #333; align-self: flex-start; }
+        .chat-input-area { display: flex; gap: 10px; }
+        .chat-input-area input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        .chat-input-area button { padding: 10px 15px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .form-group textarea { resize: none; height: 60px; }
+        .btn-submit { padding: 12px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; font-weight: bold; margin-top: auto; }
+        .btn-submit:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="panel">
+        <h2>Ассистент Резюме</h2>
+        <div class="chat-box" id="chatBox">
+            <div class="message bot-msg">Привет! Я помогу тебе составить резюме. Напиши "начать", чтобы заполнить данные по шагам, или просто спроси меня о чём-нибудь! Выведи "команды", чтобы увидеть, что я умею.</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="userInput" placeholder="Введите сообщение..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()">Отправить</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Данные Резюме</h2>
+        <form action="/generate_pdf" method="POST">
+            <div class="form-group">
+                <label for="name">ФИО:</label>
+                <input type="text" id="name" name="name" required placeholder="Иванов Иван Иванович">
+            </div>
+            <div class="form-group">
+                <label for="phone">Телефон:</label>
+                <input type="text" id="phone" name="phone" placeholder="+7 (707) 123-4567">
+            </div>
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" placeholder="example@mail.com">
+            </div>
+            <div class="form-group">
+                <label for="education">Образование:</label>
+                <textarea id="education" name="education" placeholder="Университет, Специальность, Год окончания"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="experience">Опыт работы:</label>
+                <textarea id="experience" name="experience" placeholder="Компания, Должность, Обязанности"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="skills">Навыки (через запятую):</label>
+                <input type="text" id="skills" name="skills" placeholder="Python, SQL, HTML, Git">
+            </div>
+            <button type="submit" class="btn-submit">Скачать резюме в PDF</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function sendMessage() {
+        let inputField = document.getElementById("userInput");
+        let messageText = inputField.value.trim();
+        if (messageText === "") return; 
+
+        let chatBox = document.getElementById("chatBox");
+        chatBox.innerHTML += `<div class="message user-msg">${messageText}</div>`;
+        inputField.value = "";
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: messageText })
+        })
+        .then(response => response.json())
+        .then(data => {
+            chatBox.innerHTML += `<div class="message bot-msg">${data.response}</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            if (data.field && data.value) {
+                document.getElementById(data.field).value = data.value;
+            }
+        })
+        .catch(error => {
+            console.error("Ошибка:", error);
+            chatBox.innerHTML += `<div class="message bot-msg">Ошибка соединения с сервером.</div>`; 
+        });
+    }
+</script>
+
+</body>
+</html>
